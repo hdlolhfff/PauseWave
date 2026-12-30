@@ -1,45 +1,27 @@
 package dev.ethyck.pausewave;
 
-import org.polyfrost.oneconfig.api.config.v1.Config;
-import org.polyfrost.oneconfig.api.config.v1.ValueFormatter;
-import org.polyfrost.oneconfig.api.config.v1.annotations.MasterToggle;
-import org.polyfrost.oneconfig.api.config.v1.annotations.Slider;
-import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
-public final class WaveConfig extends Config {
-    @MasterToggle
-    public static boolean enabled = true;
+final class WaveConfig {
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+    private static final Transition.Timing DEFAULT = Transition.Timing.DEFAULT;
+    static final ModConfigSpec.BooleanValue ENABLED = BUILDER
+            .comment("Play the wave on pause and resume.").define("enabled", true);
+    static final ModConfigSpec.IntValue PAUSE = BUILDER
+            .comment("Inward wave duration in milliseconds.").defineInRange("pauseMs", DEFAULT.pause(), 100, 1500);
+    static final ModConfigSpec.IntValue DELAY = BUILDER
+            .comment("Wait before showing the menu in milliseconds.").defineInRange("delayMs", DEFAULT.delay(), 0, 600);
+    static final ModConfigSpec.IntValue FADE = BUILDER
+            .comment("Menu fade duration in milliseconds.").defineInRange("fadeMs", DEFAULT.fade(), 0, 1000);
+    static final ModConfigSpec.IntValue RESUME = BUILDER
+            .comment("Outward wave duration in milliseconds.").defineInRange("resumeMs", DEFAULT.resume(), 100, 1500);
+    static final ModConfigSpec.BooleanValue PIXELATE = BUILDER
+            .comment("Pixelate the world behind the pause menu.").define("pixelate", WaveClient.DEFAULT_PIXELATE);
+    static final ModConfigSpec.IntValue PIXEL_SIZE = BUILDER
+            .comment("Square width in scaled GUI pixels.").defineInRange("pixelSize", WaveClient.DEFAULT_PIXEL_SIZE, 1, 12);
+    static final ModConfigSpec SPEC = BUILDER.build();
 
-    @Slider(title="Pause wave duration", description="Higher values slow the wave as it moves toward you.",
-            min=100, max=1500, step=10, formatter=Millis.class)
-    public static int pauseMs = Transition.Timing.DEFAULT.pause();
-
-    @Slider(title="Menu delay", description="How long to wait after the wave reaches you.",
-            min=0, max=600, step=10, formatter=Millis.class)
-    public static int delayMs = Transition.Timing.DEFAULT.delay();
-
-    @Slider(title="Menu fade", description="How long it takes the pause menu to fade in.",
-            min=0, max=1000, step=10, formatter=Millis.class)
-    public static int fadeMs = Transition.Timing.DEFAULT.fade();
-
-    @Slider(title="Resume duration", description="Higher values slow the reverse wave when you unpause.",
-            min=100, max=1500, step=10, formatter=Millis.class)
-    public static int resumeMs = Transition.Timing.DEFAULT.resume();
-
-    @Switch(title="Pixelated background", description="Keep the world pixelated behind the pause menu.")
-    public static boolean pixelate = WaveClient.DEFAULT_PIXELATE;
-
-    @Slider(title="Pixel size", description="Size of the squares in the wave and paused world.",
-            min=1, max=12, step=1)
-    public static int pixelSize = WaveClient.DEFAULT_PIXEL_SIZE;
-
-    public static final WaveConfig INSTANCE = new WaveConfig();
-
-    private WaveConfig() {
-        super("pausewave.json", "/assets/pausewave/icon.png", "Pause Wave", Category.VISUALS);
-    }
-
-    public static final class Millis implements ValueFormatter {
-        @Override public String format(Number n) { return n.intValue() + " ms"; }
+    static Transition.Timing timing() {
+        return new Transition.Timing(PAUSE.get(), DELAY.get(), FADE.get(), RESUME.get());
     }
 }

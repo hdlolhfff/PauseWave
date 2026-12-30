@@ -1,0 +1,19 @@
+{
+  "pausewave.configuration.title": "Pause Wave",
+  "pausewave.configuration.section.pausewave.client.toml": "Animations",
+  "pausewave.configuration.section.pausewave.client.toml.title": "Pause Wave",
+  "pausewave.configuration.enabled": "Enable Pause Wave",
+  "pausewave.configuration.enabled.tooltip": "Play the wave when pausing and resuming.",
+  "pausewave.configuration.pauseMs": "Pause wave duration (ms)",
+  "pausewave.configuration.pauseMs.tooltip": "Time for the wave to reach you from the horizon.",
+  "pausewave.configuration.delayMs": "Menu delay (ms)",
+  "pausewave.configuration.delayMs.tooltip": "How long the afterglow lasts before the menu starts to appear.",
+  "pausewave.configuration.fadeMs": "Menu fade (ms)",
+  "pausewave.configuration.fadeMs.tooltip": "How long the menu takes to become fully visible.",
+  "pausewave.configuration.resumeMs": "Resume duration (ms)",
+  "pausewave.configuration.resumeMs.tooltip": "Time for the reverse wave when you unpause.",
+  "pausewave.configuration.pixelate": "Pixelated background",
+  "pausewave.configuration.pixelate.tooltip": "Keep the world pixelated behind the pause menu.",
+  "pausewave.configuration.pixelSize": "Pixel size",
+  "pausewave.configuration.pixelSize.tooltip": "Width of each square in scaled GUI pixels."
+}

@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="LGPL-3.0-only"
+
+[[mods]]
+modId="pausewave"
+version="${version}"
+displayName="Pause Wave"
+logoFile="assets/pausewave/icon.png"
+description="A scene-colored wave sweeps across the world when you pause and resume. Client-side NeoForge port of PauseWave."
+
+[[dependencies.pausewave]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.pausewave]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="CLIENT"
+
+[[mixins]]
+config="pausewave.mixins.json"

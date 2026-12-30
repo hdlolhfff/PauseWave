@@ -1,5 +1,5 @@
-#version 330
-// Adapted from Uranium 0.1.2+test5 for Fabric. See NOTICE.
+#version 150
+// Adapted from Uranium 0.1.2+test5 for PauseWave. NeoForge port uses separate uniforms. See NOTICE.
 
 // A scene-colored front sweeps from the horizon to the player along the real depth of the world, and leaves it almost black.
 // On the way back it runs from the player outwards. One full-screen pass over a copy of the world without hand and HUD.
@@ -7,13 +7,17 @@
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 
-layout(std140) uniform Wave {
-    vec3 CamRight; float MaxDist;
-    vec3 CamUp; float CellSize;
-    vec3 CamForward; float WaveTime;
-    vec2 TanHalfFov; vec2 ScreenSize2;
-    vec2 DepthRow; float Pausing; float Opacity;
-};
+uniform vec3 CamRight;
+uniform float MaxDist;
+uniform vec3 CamUp;
+uniform float CellSize;
+uniform vec3 CamForward;
+uniform float WaveTime;
+uniform vec2 TanHalfFov;
+uniform vec2 ScreenSize2;
+uniform vec2 DepthRow;
+uniform float Pausing;
+uniform float Opacity;
 in vec2 texCoord;
 
 out vec4 fragColor;

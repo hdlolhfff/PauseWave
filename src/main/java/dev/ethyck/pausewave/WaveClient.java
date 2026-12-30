@@ -1,31 +1,43 @@
 package dev.ethyck.pausewave;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.loader.api.FabricLoader;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.GameShuttingDownEvent;
 
-/** The standalone mod retains its defaults on installations without OneConfig. */
-public final class WaveClient implements ClientModInitializer {
+@Mod(value = "pausewave", dist = Dist.CLIENT)
+public final class WaveClient {
     static final int DEFAULT_PIXEL_SIZE = 3;
     static final boolean DEFAULT_PIXELATE = true;
-    private static final boolean ONE_CONFIG = FabricLoader.getInstance().isModLoaded("oneconfig");
 
-    public void onInitializeClient() {
-        if (ONE_CONFIG) WaveConfig.INSTANCE.preload();
+    public WaveClient(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, WaveConfig.SPEC);
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        modBus.addListener(PauseWave::registerShader);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, WaveClient::afterLevel);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, WaveClient::afterFrame);
+        NeoForge.EVENT_BUS.addListener(WaveClient::shutdown);
     }
 
-    static boolean enabled() { return !ONE_CONFIG || WaveConfig.enabled; }
-
-    static int pixelSize() {
-        return ONE_CONFIG ? Math.clamp(WaveConfig.pixelSize, 1, 12) : DEFAULT_PIXEL_SIZE;
+    private static void afterLevel(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            PauseWave.render(event.getCamera(), event.getProjectionMatrix());
+        }
     }
 
-    public static boolean pixelate() {
-        return enabled() && (ONE_CONFIG ? WaveConfig.pixelate : DEFAULT_PIXELATE);
+    private static void afterFrame(RenderFrameEvent.Post event) {
+        PauseWave.present();
     }
 
-    static Transition.Timing timing() {
-        if (!ONE_CONFIG) return Transition.Timing.DEFAULT;
-        return new Transition.Timing(WaveConfig.pauseMs, WaveConfig.delayMs,
-                WaveConfig.fadeMs, WaveConfig.resumeMs);
+    private static void shutdown(GameShuttingDownEvent event) {
+        PauseWave.release();
     }
 }

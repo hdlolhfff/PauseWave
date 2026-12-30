@@ -1,5 +1,9 @@
-Pause Wave for Minecraft 1.21.11, Fabric
-The pause_wave fragment shader and wave motion are adapted from
-Uranium Forge 1.20.1 0.1.2+test5 (LGPL-3.0-only). Changes include GLSL 330,
-uniform buffer support, scene-colored lighting, menu crossfade, and new Fabric rendering integration.
-This is an independent add-on. It does not include OneClient or Minecraft.
+Pause Wave 1.3.1 for Minecraft 1.21.1, NeoForge 21.1.268
+Modified on 2026-12-30 from hdlolhfff/PauseWave, revision 31fe8a31a7087a2b2ec0baf35cb26c4f4f1f4b84.
+This port replaces Fabric and OneConfig integration with NeoForge client events and settings,
+uses GLSL 150 uniforms and Minecraft 1.21.1 render targets, and adjusts pause-menu blur.
+
+The original PauseWave fragment shader and wave motion are adapted from
+Uranium Forge 1.20.1 0.1.2+test5 (LGPL-3.0-only). The upstream project added
+scene-colored lighting, menu crossfade, and Fabric rendering integration.
+This independent add-on is distributed under LGPL-3.0-only. It includes neither Minecraft nor OneClient.

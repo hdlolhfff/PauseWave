@@ -1,0 +1,21 @@
+{
+  "vertex": "pausewave:pause_wave",
+  "fragment": "pausewave:pause_wave",
+  "samplers": [
+    { "name": "Sampler0" },
+    { "name": "Sampler1" }
+  ],
+  "uniforms": [
+    { "name": "CamRight",    "type": "float", "count": 3, "values": [1, 0, 0] },
+    { "name": "CamUp",       "type": "float", "count": 3, "values": [0, 1, 0] },
+    { "name": "CamForward",  "type": "float", "count": 3, "values": [0, 0, -1] },
+    { "name": "TanHalfFov",  "type": "float", "count": 2, "values": [1, 1] },
+    { "name": "ScreenSize2", "type": "float", "count": 2, "values": [1, 1] },
+    { "name": "DepthRow",    "type": "float", "count": 2, "values": [-1, -0.1] },
+    { "name": "MaxDist",     "type": "float", "count": 1, "values": [128] },
+    { "name": "CellSize",    "type": "float", "count": 1, "values": [3] },
+    { "name": "WaveTime",    "type": "float", "count": 1, "values": [0] },
+    { "name": "Pausing",     "type": "float", "count": 1, "values": [1] },
+    { "name": "Opacity",     "type": "float", "count": 1, "values": [1] }
+  ]
+}
