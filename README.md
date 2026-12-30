@@ -2,27 +2,49 @@
 
 # PauseWave
 
-**A client-side pause animation for Minecraft 1.21.11 on Fabric.**
+**A client-side pause animation for Minecraft on Fabric and NeoForge.**
 
 Press **Esc** and watch a wave sweep from the horizon toward you. It follows the depth of the world and picks up the colors of the blocks it passes. Your usual pause menu fades in over a pixelated view of the world. Resume and the wave travels back out.
 
-[Download the latest jar](https://github.com/hdlolhfff/PauseWave/releases/latest) · [Report an issue](https://github.com/hdlolhfff/PauseWave/issues)
+## Downloads
+
+Choose the JAR that matches both your Minecraft version and your loader. Both builds use **Java 21**.
+
+| Minecraft | Loader | PauseWave 1.3.1 |
+| --- | --- | --- |
+| **1.21.11** | Fabric Loader 0.18.4 or newer | [Download Fabric JAR](https://github.com/hdlolhfff/PauseWave/releases/download/v1.3.1/PauseWave-1.3.1%2B1.21.11.jar) |
+| **1.21.1** | NeoForge 21.1.268 | [Download NeoForge JAR](https://github.com/hdlolhfff/PauseWave/releases/download/v1.3.1-neoforge-1.21.1/PauseWave-neoforge-1.21.1-1.3.1.jar) |
+
+[All releases](https://github.com/hdlolhfff/PauseWave/releases) · [Report an issue](https://github.com/hdlolhfff/PauseWave/issues)
+
+## Preview
 
 | Normal speed (1×) | Slow motion (½×) |
 | :---: | :---: |
 | ![A wave sweeps across a forest, reveals the OneClient pause menu, then reverses as play resumes.](docs/pausewave.gif) | ![The same pause and resume cycle at half speed, showing the wave moving between the distant lake and nearby leaves.](docs/pausewave-slow.gif) |
 
-## Install
+## Installation
 
-1. Use Minecraft **1.21.11** with Fabric Loader **0.18.4 or newer** and Java **21**.
-2. Download the jar from Releases and place it in your profile’s `mods` folder. Keep just one version of PauseWave.
-3. Launch Minecraft, enter a world and press **Esc**.
+Install PauseWave on the client only. Keep just one PauseWave JAR in each profile’s `mods` folder. No shader pack or server installation is required.
 
-PauseWave works with OneClient’s pause menu and the vanilla menu. It runs entirely on the client. No shader pack or server installation is required.
+### Fabric for Minecraft 1.21.11
+
+1. Create or select a Minecraft **1.21.11** profile with **Fabric Loader 0.18.4 or newer**.
+2. Place `PauseWave-1.3.1+1.21.11.jar` in that profile’s `mods` folder.
+3. Launch the Fabric profile, enter a world and press **Esc**. You can use the vanilla pause menu or OneClient’s menu.
+
+### NeoForge for Minecraft 1.21.1
+
+1. Create or select a Minecraft **1.21.1** profile with **NeoForge 21.1.268**.
+2. Place `PauseWave-neoforge-1.21.1-1.3.1.jar` in that profile’s `mods` folder.
+3. Launch the NeoForge profile, enter a world and press **Esc**. No additional mods are required.
 
 ## Adjust the animation
 
-In OneClient, open **Mods → Pause Wave**. OneConfig saves your choices with your profile. Timing changes apply on the next transition. Without OneConfig, PauseWave uses the defaults below.
+- **Fabric** — In OneClient, open **Mods → Pause Wave**. OneConfig saves your choices with your profile. Without OneConfig, PauseWave uses the defaults below.
+- **NeoForge** — Open **Mods → Pause Wave → Config** or edit `config/pausewave-client.toml` with the game closed.
+
+Both builds use the same defaults. Timing changes apply on the next transition.
 
 | Setting | Default | What it controls |
 | --- | ---: | --- |
@@ -37,13 +59,21 @@ To slow the wave down, increase its duration. To see the afterglow for longer, i
 
 ## Build from source
 
-Use JDK 21 and the included Gradle wrapper. Place the OneConfig 1.13.0 Fabric jar for Minecraft 1.21.11 at `libs/OneConfig.jar`, or pass its location with `-PoneConfigJar`.
+Use JDK 21 and the included Gradle wrapper for both builds.
+
+### Fabric
+
+On the `main` branch, place the OneConfig 1.13.0 Fabric JAR for Minecraft 1.21.11 at `libs/OneConfig.jar`, or pass its location with `-PoneConfigJar`.
 
 ```sh
 ./gradlew clean build -PoneConfigJar="/path/to/OneConfig-1.21.11-fabric-1.13.0.jar"
 ```
 
-The build runs the animation timing checks and writes the Fabric jar to `build/libs/`. OneConfig is a compile-only dependency.
+The build runs the animation timing checks and writes the Fabric JAR to `build/libs/`. OneConfig is a compile-only dependency.
+
+### NeoForge
+
+Switch to the [neoforge-1.21.1 branch](https://github.com/hdlolhfff/PauseWave/tree/neoforge-1.21.1) and run `./gradlew clean build` (`gradlew.bat clean build` on Windows). The build runs the timing checks and writes the NeoForge JAR to `build/libs/`.
 
 ## Credits and license
 
