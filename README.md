@@ -8,6 +8,10 @@ Press **Esc** and watch a wave sweep from the horizon toward you. It follows the
 
 [Download the latest jar](https://github.com/hdlolhfff/PauseWave/releases/latest) · [Report an issue](https://github.com/hdlolhfff/PauseWave/issues)
 
+| Normal speed (1×) | Slow motion (½×) |
+| :---: | :---: |
+| ![A wave sweeps across a forest, reveals the OneClient pause menu, then reverses as play resumes.](docs/pausewave.gif) | ![The same pause and resume cycle at half speed, showing the wave moving between the distant lake and nearby leaves.](docs/pausewave-slow.gif) |
+
 ## Install
 
 1. Use Minecraft **1.21.11** with Fabric Loader **0.18.4 or newer** and Java **21**.
