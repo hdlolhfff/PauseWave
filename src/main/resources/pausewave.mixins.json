@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.ethyck.pausewave.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "WorldMixin",
+    "PresentMixin",
+    "OneClientMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
