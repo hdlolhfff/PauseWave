@@ -29,13 +29,15 @@ ext.configureGpu = { Map<String, String> tokens, Closure<Boolean> atLeast ->
         tokens.passTarget = "${view}, OptionalInt.empty()"
     }
     if (pearl) {
-        classes.addAll(["${gpu}.pipeline.BindGroupLayout", "${gpu}.pipeline.UniformType", "${gpu}.pipeline.PrimitiveTopology"])
+        classes.addAll(["${gpu}.pipeline.BindGroupLayout", "${gpu}.pipeline.ColorTargetState",
+                "${gpu}.pipeline.UniformType", "${gpu}.pipeline.PrimitiveTopology"])
         String vertex = subpasses ? 'core/screentriangle' : 'core/screenquad'
         tokens.vertexShader = "Identifier.withDefaultNamespace(\"${vertex}\")"
         tokens.pipelineOptions = '''.withBindGroupLayout(BindGroupLayout.builder()
                     .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
                     .withUniform("Sampler1", UniformType.COMBINED_IMAGE_SAMPLER)
                     .withUniform("Wave", UniformType.UNIFORM_BUFFER).build())
+            .withColorTargetState(ColorTargetState.DEFAULT)
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)'''
         tokens.pipeline = subpasses ? 'RenderSystem.getCompiledPipeline(WAVE, pass.activeSubpass())' : 'RenderSystem.getCompiledPipeline(WAVE)'
         tokens.precompile = ''
