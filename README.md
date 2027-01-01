@@ -2,13 +2,13 @@
 
 # PauseWave
 
-**A client-side pause animation for Minecraft on Fabric and NeoForge.**
+**A client-side pause animation for Minecraft on Fabric, Forge and NeoForge.**
 
 Press **Esc** and watch a wave sweep from the horizon toward you. It follows the depth of the world and picks up the colors of the blocks it passes. Your usual pause menu fades in over a pixelated view of the world. Resume and the wave travels back out.
 
 ## Downloads
 
-Choose the JAR that matches both your Minecraft version and your loader. Both builds use **Java 21**.
+Choose the JAR that matches both your Minecraft version and your loader. The Fabric and NeoForge builds below use **Java 21**. See the [Forge version list and build instructions](forge/README.md) for a Forge JAR.
 
 | Minecraft | Loader | PauseWave 1.3.1 |
 | --- | --- | --- |
@@ -39,12 +39,19 @@ Install PauseWave on the client only. Keep just one PauseWave JAR in each profil
 2. Place `PauseWave-neoforge-1.21.1-1.3.1.jar` in that profile’s `mods` folder.
 3. Launch the NeoForge profile, enter a world and press **Esc**. No additional mods are required.
 
+### Forge
+
+1. Find your Minecraft version in the [Forge version list](forge/README.md) and install the corresponding Forge build.
+2. Place `PauseWave-forge-<minecraft-version>-1.3.1.jar` in that Forge profile’s `mods` folder.
+3. Launch the Forge profile, enter a world and press **Esc**.
+
 ## Adjust the animation
 
 - **Fabric** — In OneClient, open **Mods → Pause Wave**. OneConfig saves your choices with your profile. Without OneConfig, PauseWave uses the defaults below.
 - **NeoForge** — Open **Mods → Pause Wave → Config** or edit `config/pausewave-client.toml` with the game closed.
+- **Forge** — Edit `config/pausewave-client.toml` with the game closed.
 
-Both builds use the same defaults. Timing changes apply on the next transition.
+All builds use the same defaults. Timing changes apply on the next transition.
 
 | Setting | Default | What it controls |
 | --- | ---: | --- |
@@ -59,7 +66,7 @@ To slow the wave down, increase its duration. To see the afterglow for longer, i
 
 ## Build from source
 
-Use JDK 21 and the included Gradle wrapper for both builds.
+Use JDK 21 and the included Gradle wrapper for Fabric and NeoForge.
 
 ### Fabric
 
@@ -74,6 +81,10 @@ The build runs the animation timing checks and writes the Fabric JAR to `build/l
 ### NeoForge
 
 Switch to the [neoforge-1.21.1 branch](https://github.com/hdlolhfff/PauseWave/tree/neoforge-1.21.1) and run `./gradlew clean build` (`gradlew.bat clean build` on Windows). The build runs the timing checks and writes the NeoForge JAR to `build/libs/`.
+
+### Forge
+
+See the [Forge build instructions](forge/README.md#build-from-source). Each target produces a separate, versioned JAR.
 
 ## Credits and license
 

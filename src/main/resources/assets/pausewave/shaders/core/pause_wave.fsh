@@ -40,7 +40,8 @@ float nearness(vec2 cells) {
     vec2 p = cells * CellSize / ScreenSize2 * 2. - 1.;
     vec3 d = CamForward + CamRight * p.x * TanHalfFov.x + CamUp * p.y * TanHalfFov.y;
     float z = textureLod(Sampler1, middle(cells), 0.).r;
-    if (z >= 1.) {
+    // Reverse depth clears the sky to zero and flips the projection coefficient's sign.
+    if (DepthRow.y > 0. ? z <= 0. : z >= 1.) {
         return .8 * clamp(abs(normalize(d).y) * 1.25, 0., 1.);
     }
 

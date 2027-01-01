@@ -1,16 +1,25 @@
 package dev.ethyck.pausewave;
 
+import java.util.function.Supplier;
+
 /** Real time and shader time are separate so the menu waits for the complete wave. */
 final class Transition {
     enum ScreenType { GAME, PAUSE, OTHER }
-    record Timing(int pause, int delay, int fade, int resume) {
+    static final class Timing {
         static final Timing DEFAULT = new Timing(300, 160, 350, 580);
-        Timing {
-            pause = Math.clamp(pause, 100, 1500);
-            delay = Math.clamp(delay, 0, 600);
-            fade = Math.clamp(fade, 0, 1000);
-            resume = Math.clamp(resume, 100, 1500);
+        private final int pause, delay, fade, resume;
+
+        Timing(int pause, int delay, int fade, int resume) {
+            this.pause = Math.max(100, Math.min(1500, pause));
+            this.delay = Math.max(0, Math.min(600, delay));
+            this.fade = Math.max(0, Math.min(1000, fade));
+            this.resume = Math.max(100, Math.min(1500, resume));
         }
+
+        int pause() { return pause; }
+        int delay() { return delay; }
+        int fade() { return fade; }
+        int resume() { return resume; }
     }
 
     private ScreenType previous = ScreenType.OTHER;
@@ -25,8 +34,8 @@ final class Transition {
         return update(screen, now, () -> Timing.DEFAULT);
     }
 
-    boolean update(ScreenType screen, long now, java.util.function.Supplier<Timing> next) {
-        double dt = Math.clamp((now - last) / 1_000_000.0, 0, 50);
+    boolean update(ScreenType screen, long now, Supplier<Timing> next) {
+        double dt = Math.max(0, Math.min(50, (now - last) / 1_000_000.0));
         last = now;
         if (screen != previous) {
             if (screen == ScreenType.OTHER || previous == ScreenType.OTHER) {
@@ -55,7 +64,7 @@ final class Transition {
     float opacity() {
         double x = inward ? (elapsedMs - timing.pause - timing.delay) / Math.max(timing.fade, 1)
                           : (time - .15) / .20;
-        x = Math.clamp(x, 0, 1);
+        x = Math.max(0, Math.min(1, x));
         return (float)(1 - x*x*(3 - 2*x));
     }
 }

@@ -1,0 +1,308 @@
+import org.apache.tools.ant.filters.ReplaceTokens
+import org.gradle.api.attributes.java.TargetJvmVersion
+
+Properties versions = new Properties()
+new File(forgeRoot, 'versions.properties').withInputStream { versions.load(it) }
+ext.minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse(defaultTarget)
+String target = versions.getProperty(minecraftVersion)
+if (target == null) throw new GradleException("No PauseWave Forge target for Minecraft ${minecraftVersion}")
+def (forgeBuild, packVersion) = target.split(',')
+ext.forgeVersion = forgeBuild
+String packFormat = '"pack_format": ' + packVersion
+if (packVersion.contains('.')) {
+    String format = '[' + packVersion.replace('.', ', ') + ']'
+    packFormat = '"min_format": ' + format + ',\n    "max_format": ' + format
+}
+
+List<Integer> parts = (minecraftVersion.tokenize('.').collect { it.toInteger() } + [0, 0]).take(3)
+ext.mcAtLeast = { int major, int minor, int patch = 0 ->
+    parts[0] > major || (parts[0] == major && (parts[1] > minor || (parts[1] == minor && parts[2] >= patch)))
+}
+boolean sixteen = !mcAtLeast(1, 17)
+boolean legacyMatrix = !mcAtLeast(1, 19, 3)
+boolean gpu = mcAtLeast(1, 21, 6)
+boolean pearl = mcAtLeast(26, 3)
+boolean subpasses = mcAtLeast(26, 4)
+boolean newGui = mcAtLeast(26, 2)
+boolean clientExtraction = mcAtLeast(26, 1)
+boolean directEventBus = mcAtLeast(1, 21, 6)
+boolean hasLevelMixin = mcAtLeast(1, 21, 3)
+boolean hasBlurMixin = mcAtLeast(1, 20, 6)
+ext.hasMixins = hasLevelMixin || hasBlurMixin
+// Forge still bundles Mixin 0.8.7 on Minecraft 26, so keep the mixins at Java 21 bytecode.
+int javaRelease = sixteen ? 8 : !mcAtLeast(1, 18) ? 16 : !mcAtLeast(1, 20, 6) ? 17 : 21
+ext.minecraftJava = clientExtraction ? 25 : javaRelease
+int forgeMajor = forgeVersion.tokenize('.')[0].toInteger()
+
+version = '1.3.1'
+group = 'dev.ethyck'
+base.archivesName = "PauseWave-forge-${minecraftVersion}"
+layout.buildDirectory = new File(forgeRoot, "build/${minecraftVersion}")
+// A newer compiler can emit the bytecode required by each Minecraft profile.
+java.toolchain.languageVersion = JavaLanguageVersion.of(clientExtraction ? 25 : 21)
+if (clientExtraction) {
+    // The mod uses Java 21 bytecode but links against Minecraft's Java 25 APIs.
+    configurations.matching { it.name in ['compileClasspath', 'runtimeClasspath'] }.configureEach {
+        attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, minecraftJava)
+    }
+}
+tasks.withType(JavaCompile).matching { it.name in ['compileJava', 'compileTestJava', 'compileClockChecksJava'] }.configureEach {
+    options.release = javaRelease
+    options.encoding = 'UTF-8'
+}
+
+File upstream = new File(forgeRoot, '../src/main')
+File sharedJava = new File(upstream, 'java/dev/ethyck/pausewave/Transition.java')
+File sharedResources = new File(upstream, 'resources')
+
+def imports = { List<String> classes -> classes.collect { "import ${it};" }.join('\n') }
+def tokens = [:].withDefault { '' }
+tokens.targetType = sixteen ? 'net.minecraft.client.shader.Framebuffer' : 'com.mojang.blaze3d.pipeline.RenderTarget'
+tokens.targetSimpleName = tokens.targetType.tokenize('.').last()
+tokens.screenType = sixteen ? 'net.minecraft.client.gui.screen.Screen' : 'net.minecraft.client.gui.screens.Screen'
+tokens.pauseScreenSimpleName = sixteen ? 'IngameMenuScreen' : 'PauseScreen'
+tokens.pauseScreenType = tokens.screenType.substring(0, tokens.screenType.lastIndexOf('.') + 1) + tokens.pauseScreenSimpleName
+tokens.cameraType = sixteen ? 'net.minecraft.client.renderer.ActiveRenderInfo' : 'net.minecraft.client.Camera'
+tokens.cameraSimpleName = tokens.cameraType.tokenize('.').last()
+if (mcAtLeast(1, 20, 3)) {
+    tokens.showsPauseMenu = '((PauseScreen) screen).showsPauseMenu()'
+} else {
+    // Before showsPauseMenu(), the game used a separate title for the focus-loss screen.
+    tokens.oldTitleImport = sixteen ? 'import net.minecraft.util.text.TranslationTextComponent;' : 'import net.minecraft.network.chat.' + (mcAtLeast(1, 19) ? 'Component;' : 'TranslatableComponent;')
+    tokens.oldTitle = 'private static final Object PAUSE_TITLE = ' + (sixteen ? 'new TranslationTextComponent("menu.game");' : mcAtLeast(1, 19) ? 'Component.translatable("menu.game");' : 'new TranslatableComponent("menu.game");')
+    tokens.showsPauseMenu = 'PAUSE_TITLE.equals(screen.getTitle())'
+}
+tokens.screen = newGui ? 'mc.gui.screen()' : 'mc.screen'
+tokens.overlay = newGui ? 'mc.gui.overlay()' : 'mc.getOverlay()'
+tokens.mainTarget = newGui ? 'mc.gameRenderer.mainRenderTarget()' : 'mc.getMainRenderTarget()'
+tokens.mainCamera = newGui ? 'mc.gameRenderer.mainCamera()' : 'mc.gameRenderer.getMainCamera()'
+tokens.renderDistance = mcAtLeast(1, 18) ? 'mc.options.getEffectiveRenderDistance()' : 'mc.options.renderDistance'
+tokens.vectorType = sixteen ? 'net.minecraft.util.math.vector.Vector3f' : legacyMatrix ? 'com.mojang.math.Vector3f' : 'org.joml.Vector3fc'
+boolean cameraVectorsRenamed = mcAtLeast(1, 21, 11)
+tokens.upVector = cameraVectorsRenamed ? 'upVector' : 'getUpVector'
+tokens.forwardVector = cameraVectorsRenamed ? 'forwardVector' : 'getLookVector'
+tokens.depthRow = 'UNIFORMS.putFloat(m22).putFloat(m32);'
+if (clientExtraction) {
+    String depthMode = newGui ? 'getDeviceInfo().isZZeroToOne()' : 'isZZeroToOne()'
+    tokens.depthRow = """// Store coefficients in the shader's [-1, 1] depth convention.
+                if (com.mojang.blaze3d.systems.RenderSystem.getDevice().${depthMode}) {
+                    m22 = 2f * m22 + 1f;
+                    m32 *= 2f;
+                }
+                UNIFORMS.putFloat(m22).putFloat(m32);"""
+}
+
+boolean constructorContext = mcAtLeast(1, 21, 1)
+tokens.contextImport = constructorContext ? 'import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;' : 'import net.minecraftforge.fml.ModLoadingContext;'
+tokens.contextParameter = constructorContext ? 'FMLJavaModLoadingContext context' : ''
+tokens.configContext = constructorContext ? 'context' : 'ModLoadingContext.get()'
+if (sixteen) {
+    tokens.networkImports = imports(['org.apache.commons.lang3.tuple.Pair', 'net.minecraftforge.fml.ExtensionPoint', 'net.minecraftforge.fml.network.FMLNetworkConstants'])
+    tokens.displayTest = 'ModLoadingContext.get().registerExtensionPoint(ExtensionPoint.DISPLAYTEST,\n                () -> Pair.of(() -> FMLNetworkConstants.IGNORESERVERONLY, (remoteVersion, remoteIsServer) -> true));'
+}
+
+String bus = 'MinecraftForge.EVENT_BUS'
+String renderTick = 'TickEvent.RenderTickEvent'
+tokens.presentHookImports = 'import net.minecraftforge.event.TickEvent;'
+if (!directEventBus) tokens.presentHookImports += '\nimport net.minecraftforge.common.MinecraftForge;'
+if (mcAtLeast(1, 21)) {
+    String subscribe = directEventBus ? "${renderTick}.Post.BUS.addListener" : "${bus}.addListener"
+    tokens.presentHookRegistration = "${subscribe}((${renderTick}.Post event) -> PauseWave.present());"
+} else {
+    tokens.presentHookRegistration = "${bus}.addListener(ClientHooks::afterFrame);"
+    tokens.frameHook = """private static void afterFrame(${renderTick} event) {
+        if (event.phase == TickEvent.Phase.END) PauseWave.present();
+    }"""
+}
+if (mcAtLeast(1, 19, 3)) {
+    tokens.shutdownHookImport = 'import net.minecraftforge.event.GameShuttingDownEvent;'
+    String subscribe = directEventBus ? 'GameShuttingDownEvent.BUS.addListener' : "${bus}.addListener"
+    tokens.shutdownHookRegistration = "${subscribe}((GameShuttingDownEvent event) -> PauseWave.release());"
+}
+if (!hasLevelMixin) {
+    String matrix = sixteen ? 'net.minecraft.util.math.vector.Matrix4f' : legacyMatrix ? 'com.mojang.math.Matrix4f' : 'org.joml.Matrix4f'
+    boolean staged = mcAtLeast(1, 20)
+    String event = staged ? 'RenderLevelStageEvent' : mcAtLeast(1, 18) ? 'RenderLevelLastEvent' : 'RenderWorldLastEvent'
+    List<String> hookImports = ["net.minecraftforge.client.event.${event}", matrix]
+    String body = 'PauseWave.render(projection.m00(), projection.m11(), projection.m22(), projection.m32());'
+    String beforeCapture = ''
+    if (legacyMatrix) {
+        hookImports.addAll(['java.nio.FloatBuffer', 'org.lwjgl.BufferUtils'])
+        beforeCapture = 'private static final FloatBuffer PROJECTION = BufferUtils.createFloatBuffer(16);\n\n    '
+        body = 'projection.store(PROJECTION);\n        PauseWave.render(PROJECTION.get(0), PROJECTION.get(5), PROJECTION.get(10), PROJECTION.get(14));'
+    }
+    String guard = staged ? "if (event.getStage() != ${event}.Stage.AFTER_LEVEL) return;\n        " : ''
+    tokens.earlyHookImports = imports(hookImports)
+    tokens.captureHookRegistration = "${bus}.addListener(ClientHooks::captureWorld);"
+    tokens.worldHook = """${beforeCapture}private static void captureWorld(${event} event) {
+        ${guard}Matrix4f projection = event.getProjectionMatrix();
+        ${body}
+    }"""
+}
+
+if (hasLevelMixin) {
+    List<String> levelImports = ['com.mojang.blaze3d.resource.GraphicsResourceAllocator']
+    String args = 'GraphicsResourceAllocator allocator, '
+    if (!pearl) {
+        args += 'DeltaTracker tick, '
+        levelImports.add('net.minecraft.client.DeltaTracker')
+    }
+    args += 'boolean outline, '
+    tokens.levelMethod = 'renderLevel'
+    if (clientExtraction) {
+        levelImports.addAll(['net.minecraft.client.renderer.state.level.CameraRenderState', 'org.joml.Matrix4fc'])
+        args += 'CameraRenderState camera, '
+        if (!pearl) args += 'Matrix4fc view, '
+        if (newGui) tokens.levelMethod = 'render'
+        tokens.projectionLocal = 'Matrix4fc projection = camera.projectionMatrix;'
+    } else {
+        levelImports.addAll(['net.minecraft.client.Camera', 'org.joml.Matrix4f'])
+        args += 'Camera camera, '
+        if (!gpu) {
+            levelImports.add('net.minecraft.client.renderer.GameRenderer')
+            args += 'GameRenderer renderer, '
+            if (!mcAtLeast(1, 21, 4)) {
+                levelImports.add('net.minecraft.client.renderer.LightTexture')
+                args += 'LightTexture light, '
+            }
+        }
+        args += 'Matrix4f view, Matrix4f projection, '
+        if (mcAtLeast(1, 21, 9)) args += 'Matrix4f culling, '
+    }
+    if (gpu) {
+        levelImports.add(pearl ? 'com.mojang.renderpearl.api.buffers.GpuBufferSlice' : 'com.mojang.blaze3d.buffers.GpuBufferSlice')
+        args += 'GpuBufferSlice fog, '
+        if (!subpasses) {
+            levelImports.add('org.joml.Vector4f')
+            args += 'Vector4f fogColor, '
+        }
+        args += 'boolean sky, '
+        if (pearl && !subpasses) args += 'boolean outlines, '
+        if (clientExtraction && !newGui) {
+            levelImports.add('net.minecraft.client.renderer.chunk.ChunkSectionsToRender')
+            args += 'ChunkSectionsToRender sections, '
+        }
+    }
+    tokens.levelParameters = args.dropRight(2)
+    tokens.levelMixinImports = imports(levelImports)
+}
+
+if (hasBlurMixin) {
+    tokens.blurMethod = clientExtraction ? 'extractBlurredBackground' : 'renderBlurredBackground'
+    if (gpu) {
+        String type = clientExtraction ? 'GuiGraphicsExtractor' : 'GuiGraphics'
+        tokens.blurMixinImports = "import net.minecraft.client.gui.${type};"
+        tokens.blurParameters = "${type} graphics, "
+    } else if (!hasLevelMixin) {
+        tokens.blurParameters = 'float partialTick, '
+    }
+}
+List<String> mixins = []
+if (hasLevelMixin) mixins.add('LevelMixin')
+if (hasBlurMixin) mixins.add('ScreenMixin')
+tokens.clientMixins = mixins.collect { '"' + it + '"' }.join(', ')
+tokens.javaRelease = javaRelease.toString()
+
+boolean gpuGlTarget = minecraftVersion == '1.21.5'
+tokens.legacyTargetImport = gpuGlTarget ? 'import com.mojang.blaze3d.opengl.GlTexture;' : ''
+tokens.depthId = minecraftVersion == '1.16.1' ? 'target.depthBufferId' : gpuGlTarget ? 'textureId(target.getDepthTexture())' : 'target.getDepthTextureId()'
+tokens.colorId = minecraftVersion == '1.16.1' ? 'target.colorTextureId' : gpuGlTarget ? 'textureId(target.getColorTexture())' : 'target.getColorTextureId()'
+tokens.framebufferId = gpuGlTarget ? 'framebuffer(target)' : 'target.frameBufferId'
+if (gpuGlTarget) {
+    String gpuTexture = 'com.mojang.blaze3d.textures.GpuTexture'
+    tokens.legacyTargetFields = 'private int mainFramebuffer;'
+    tokens.legacyTargetRelease = 'if (mainFramebuffer != 0) glDeleteFramebuffers(mainFramebuffer);\n        mainFramebuffer = 0;'
+    tokens.legacyTargetMethods = """private static int textureId(${gpuTexture} texture) {
+        return texture instanceof GlTexture gl ? gl.glId() : 0;
+    }
+
+    private int framebuffer(RenderTarget target) {
+        if (mainFramebuffer == 0) mainFramebuffer = glGenFramebuffers();
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, mainFramebuffer);
+        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ${tokens.colorId}, 0);
+        return mainFramebuffer;
+    }"""
+}
+
+apply from: new File(forgeRoot, 'gradle/gpu.gradle')
+if (gpu) configureGpu(tokens, mcAtLeast)
+
+// Explicit template defaults let a source expose only the version-dependent Java API calls.
+['oldTitleImport', 'oldTitle', 'networkImports', 'displayTest', 'earlyHookImports', 'shutdownHookImport',
+ 'shutdownHookRegistration', 'captureHookRegistration', 'frameHook', 'worldHook', 'levelMixinImports',
+ 'projectionLocal', 'blurParameters', 'blurMixinImports', 'legacyTargetFields', 'legacyTargetRelease',
+ 'legacyTargetMethods'].each { name -> if (!tokens.containsKey(name)) tokens[name] = '' }
+Map<String, String> replacements = tokens.collectEntries { key, value -> [(key): value.toString()] }
+
+def generated = layout.buildDirectory.dir('generated/compatibility')
+def prepareCompatibility = tasks.register('prepareCompatibility', Sync) {
+    inputs.properties(replacements)
+    into generated
+    from(new File(forgeRoot, 'src/templates')) {
+        exclude { details ->
+            (details.name == 'LevelMixin.java' && !hasLevelMixin) ||
+            (details.name == 'ScreenMixin.java' && !hasBlurMixin) ||
+            (details.name == 'pausewave.mixins.json' && !hasMixins)
+        }
+        filter(ReplaceTokens, tokens: replacements)
+    }
+    from(new File(forgeRoot, gpu ? 'src/gpu' : 'src/legacy')) {
+        include '**/*.java'
+        filter(ReplaceTokens, tokens: replacements)
+    }
+}
+
+sourceSets.main.java.setSrcDirs([new File(forgeRoot, 'src/main/java'), prepareCompatibility.map { it.destinationDir }])
+sourceSets.main.resources.setSrcDirs([new File(forgeRoot, 'src/main/resources')])
+tasks.named('compileJava', JavaCompile) {
+    dependsOn prepareCompatibility
+    source(sharedJava)
+}
+
+tasks.named('processResources', ProcessResources) {
+    dependsOn prepareCompatibility
+    Map<String, Object> metadata = [minecraftVersion: minecraftVersion, forgeVersion: forgeVersion,
+            forgeMajor: forgeMajor, forgeNextMajor: forgeMajor + 1, modVersion: project.version.toString(),
+            packFormat: packFormat]
+    inputs.properties(metadata)
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand(metadata) }
+    from(generated) { include 'pausewave.mixins.json' }
+    from(sharedResources) {
+        include 'assets/pausewave/**'
+        if (pearl) {
+            filter { String line ->
+                switch (line) {
+                    case '#version 330': return '#version 330\n#extension GL_ARB_separate_shader_objects : require'
+                    case 'in vec2 texCoord;': return 'layout(location = 0) in vec2 texCoord;'
+                    case 'out vec4 fragColor;': return 'layout(location = 0) out vec4 fragColor;'
+                    default: return line
+                }
+            }
+        }
+    }
+    if (gpu && !pearl) {
+        from(new File(forgeRoot, 'src/gpu/pause_wave.vsh')) { into 'assets/pausewave/shaders/core' }
+    }
+}
+
+tasks.named('jar', Jar) {
+    from(new File(forgeRoot, '../LICENSE')) { rename { 'COPYING.LESSER' } }
+    from(new File(forgeRoot, '../COPYING'), new File(forgeRoot, 'NOTICE'))
+    if (hasMixins) manifest.attributes('MixinConfigs': 'pausewave.mixins.json')
+}
+
+sourceSets {
+    clockChecks {
+        java.srcDir new File(forgeRoot, '../checks')
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+tasks.register('checkTiming', JavaExec) {
+    dependsOn clockChecksClasses
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    classpath = sourceSets.clockChecks.runtimeClasspath
+    mainClass = 'dev.ethyck.pausewave.ClockTest'
+    enableAssertions = true
+}
+tasks.named('check') { dependsOn 'checkTiming' }
