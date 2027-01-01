@@ -8,12 +8,50 @@ Press **Esc** and watch a wave sweep from the horizon toward you. It follows the
 
 ## Downloads
 
-Choose the JAR that matches both your Minecraft version and your loader. The Fabric and NeoForge builds below use **Java 21**. See the [Forge version list and build instructions](forge/README.md) for a Forge JAR.
+Choose the PauseWave 1.3.1 JAR that matches both your Minecraft version and your loader. The Fabric and NeoForge builds use Java 21.
 
-| Minecraft | Loader | PauseWave 1.3.1 |
-| --- | --- | --- |
-| **1.21.11** | Fabric Loader 0.18.4 or newer | [Download Fabric JAR](https://github.com/hdlolhfff/PauseWave/releases/download/v1.3.1/PauseWave-1.3.1%2B1.21.11.jar) |
-| **1.21.1** | NeoForge 21.1.268 | [Download NeoForge JAR](https://github.com/hdlolhfff/PauseWave/releases/download/v1.3.1-neoforge-1.21.1/PauseWave-neoforge-1.21.1-1.3.1.jar) |
+| Version | Loader |
+| --- | --- |
+| 26.4.1 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-26.4.1-1.3.1.jar) |
+| 26.4 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-26.4-1.3.1.jar) |
+| 26.3 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-26.3-1.3.1.jar) |
+| 26.2 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-26.2-1.3.1.jar) |
+| 26.1.2 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-26.1.2-1.3.1.jar) |
+| 26.1.1 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-26.1.1-1.3.1.jar) |
+| 26.1 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-26.1-1.3.1.jar) |
+| 1.21.11 | [Fabric download](https://github.com/hdlolhfff/PauseWave/releases/download/v1.3.1/PauseWave-1.3.1%2B1.21.11.jar), [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.11-1.3.1.jar) |
+| 1.21.10 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.10-1.3.1.jar) |
+| 1.21.9 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.9-1.3.1.jar) |
+| 1.21.8 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.8-1.3.1.jar) |
+| 1.21.7 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.7-1.3.1.jar) |
+| 1.21.6 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.6-1.3.1.jar) |
+| 1.21.5 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.5-1.3.1.jar) |
+| 1.21.4 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.4-1.3.1.jar) |
+| 1.21.3 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.3-1.3.1.jar) |
+| 1.21.1 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21.1-1.3.1.jar), [NeoForge download](https://github.com/hdlolhfff/PauseWave/releases/download/v1.3.1-neoforge-1.21.1/PauseWave-neoforge-1.21.1-1.3.1.jar) |
+| 1.21 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.21-1.3.1.jar) |
+| 1.20.6 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.20.6-1.3.1.jar) |
+| 1.20.4 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.20.4-1.3.1.jar) |
+| 1.20.3 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.20.3-1.3.1.jar) |
+| 1.20.2 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.20.2-1.3.1.jar) |
+| 1.20.1 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.20.1-1.3.1.jar) |
+| 1.20 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.20-1.3.1.jar) |
+| 1.19.4 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.19.4-1.3.1.jar) |
+| 1.19.3 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.19.3-1.3.1.jar) |
+| 1.19.2 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.19.2-1.3.1.jar) |
+| 1.19.1 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.19.1-1.3.1.jar) |
+| 1.19 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.19-1.3.1.jar) |
+| 1.18.2 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.18.2-1.3.1.jar) |
+| 1.18.1 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.18.1-1.3.1.jar) |
+| 1.18 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.18-1.3.1.jar) |
+| 1.17.1 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.17.1-1.3.1.jar) |
+| 1.16.5 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.16.5-1.3.1.jar) |
+| 1.16.4 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.16.4-1.3.1.jar) |
+| 1.16.3 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.16.3-1.3.1.jar) |
+| 1.16.2 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.16.2-1.3.1.jar) |
+| 1.16.1 | [Forge download](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-forge-1.16.1-1.3.1.jar) |
+
+[Download all Forge JARs (ZIP)](https://raw.githubusercontent.com/hdlolhfff/PauseWave/89943e5e2690a9918535fb54b37183e044496d62/PauseWave-Forge-1.3.1.zip) · [Forge version requirements](forge/README.md#minecraft-versions)
 
 [All releases](https://github.com/hdlolhfff/PauseWave/releases) · [Report an issue](https://github.com/hdlolhfff/PauseWave/issues)
 
