@@ -1,0 +1,52 @@
+plugins {
+    id 'java'
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
+    id 'net.neoforged.moddev' version '2.0.152' apply false
+}
+
+ext.portsRoot = projectDir
+ext.legacyNeoGradle = false
+String loader = providers.gradleProperty('loader').getOrElse('fabric')
+String game = providers.gradleProperty('minecraftVersion').getOrElse('26.4.1')
+if (loader == 'fabric') {
+    apply plugin: game.startsWith('26.') ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
+} else if (loader == 'neoforge') {
+    apply plugin: 'net.neoforged.moddev'
+}
+
+apply from: 'gradle/platforms.gradle'
+
+if (loader == 'fabric') {
+    dependencies {
+        minecraft "com.mojang:minecraft:${minecraftVersion}"
+        if (mcAtLeast(26, 1)) {
+            implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+        } else {
+            mappings loom.officialMojangMappings()
+            modImplementation "net.fabricmc:fabric-loader:${loaderVersion}"
+        }
+    }
+    tasks.named('runClient', JavaExec) {
+        javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(minecraftJava) }
+    }
+    loom {
+        runs {
+            client {
+                runDir("run/fabric/${minecraftVersion}")
+            }
+        }
+    }
+} else {
+    neoForge {
+        version = loaderVersion
+        runs {
+            client {
+                client()
+                gameDirectory = project.file("run/neoforge/${minecraftVersion}")
+            }
+        }
+        mods {
+            pausewave { sourceSet sourceSets.main }
+        }
+    }
+}

@@ -22,8 +22,12 @@ minecraft {
     }
 }
 
-repositories { mavenCentral() }
-dependencies { minecraft "net.minecraftforge:forge:${minecraftVersion}-${forgeVersion}" }
+repositories {
+    if (portLoader == 'neoforge') maven { url = 'https://maven.neoforged.net/releases/' }
+    mavenCentral()
+}
+String forgeGroup = portLoader == 'neoforge' ? 'net.neoforged' : 'net.minecraftforge'
+dependencies { minecraft "${forgeGroup}:forge:${minecraftVersion}-${forgeVersion}" }
 if (!mcAtLeast(1, 20, 6)) tasks.named('jar') { finalizedBy 'reobfJar' }
 tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(minecraftJava) }

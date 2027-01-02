@@ -1,0 +1,57 @@
+ext.portLoader = providers.gradleProperty('loader').getOrElse(legacyNeoGradle ? 'neoforge' : 'fabric')
+ext.minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse(legacyNeoGradle ? '1.20.2' : '26.4.1')
+if (!(portLoader in ['fabric', 'neoforge'])) throw new GradleException("Unknown loader ${portLoader}")
+Properties versions = new Properties()
+new File(portsRoot, 'versions.properties').withInputStream { versions.load(it) }
+String target = versions.getProperty(minecraftVersion)
+if (target == null) throw new GradleException("No PauseWave target for Minecraft ${minecraftVersion}")
+def (neoVersion, resourcePack) = target.split(',')
+if (portLoader == 'neoforge' && !neoVersion) {
+    throw new GradleException("NeoForge is unavailable for Minecraft ${minecraftVersion}.")
+}
+if (portLoader == 'neoforge' && minecraftVersion == '1.20.1') {
+    throw new GradleException('Build the NeoForge 1.20.1 fork from forge/legacy.')
+}
+
+boolean useNeoGradle = portLoader == 'neoforge' && minecraftVersion in ['1.20.2', '1.20.3', '1.20.5']
+if (useNeoGradle != legacyNeoGradle) {
+    String directory = useNeoGradle ? 'ports/legacy' : 'ports'
+    throw new GradleException("Build ${portLoader} for Minecraft ${minecraftVersion} from ${directory}.")
+}
+
+ext.packVersion = resourcePack
+ext.forgeHooks = false
+File platform = new File(portsRoot, "src/${portLoader}")
+ext.platformTemplates = new File(platform, 'templates')
+ext.platformJava = new File(platform, 'java')
+ext.platformResources = new File(platform, 'resources')
+ext.buildOutput = new File(portsRoot, "build/${portLoader}/${minecraftVersion}")
+ext.noticeFile = new File(portsRoot.parentFile, 'NOTICE')
+
+apply from: new File(portsRoot, 'gradle/minecraft.gradle')
+
+ext.loaderVersion = portLoader == 'neoforge' ? neoVersion : mcAtLeast(26, 1) ? '0.20.1' : '0.18.4'
+ext.platformMetadata = [loaderVersion: loaderVersion, javaVersion: minecraftJava]
+if (portLoader == 'neoforge') {
+    boolean modernFml = mcAtLeast(1, 20, 5)
+    boolean clientAnnotation = mcAtLeast(1, 20, 6)
+    boolean configScreen = mcAtLeast(1, 21)
+    minecraftTokens.configSpecImport = 'net.neoforged.neoforge.common.ModConfigSpec'
+    minecraftTokens.configSpec = 'ModConfigSpec'
+    minecraftTokens.neoContextImport = modernFml ? 'net.neoforged.fml.ModContainer' : 'net.neoforged.fml.ModLoadingContext'
+    minecraftTokens.neoDistImport = clientAnnotation ? '' : 'import net.neoforged.fml.loading.FMLEnvironment;'
+    minecraftTokens.neoAnnotation = clientAnnotation ? 'value = "pausewave", dist = Dist.CLIENT' : '"pausewave"'
+    minecraftTokens.neoConstructor = modernFml ? 'ModContainer container' : ''
+    minecraftTokens.neoGuard = clientAnnotation ? '' : 'if (FMLEnvironment.dist != Dist.CLIENT) return;'
+    minecraftTokens.neoContext = modernFml ? 'container' : 'ModLoadingContext.get()'
+    minecraftTokens.neoConfigImport = configScreen ? '''import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;''' : ''
+    minecraftTokens.neoRegisterScreen = configScreen ? 'container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);' : ''
+    platformMetadata.fmlRange = modernFml ? '[3,)' : '[1,)'
+    platformMetadata.required = modernFml ? 'type="required"' : 'mandatory=true'
+    tasks.named('processResources', ProcessResources) {
+        if (!modernFml) filesMatching('META-INF/neoforge.mods.toml') { name = 'mods.toml' }
+    }
+}
+
+apply from: new File(portsRoot, 'gradle/sources.gradle')

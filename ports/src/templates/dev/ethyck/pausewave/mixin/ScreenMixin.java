@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 abstract class ScreenMixin {
-    @Inject(method = "@blurMethod@", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "@blurMethod@", at = @At("HEAD"), cancellable = true, remap = @remapMixins@)
     private void pausewave$keepPixelsSharp(@blurParameters@CallbackInfo ci) {
         if (PauseWave.keepsPixels((Screen) (Object) this)) ci.cancel();
     }

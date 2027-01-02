@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "pausewave",
+  "version": "${modVersion}",
+  "name": "Pause Wave",
+  "description": "A scene-colored wave sweeps across the world when you pause and resume.",
+  "environment": "client",
+  "license": "LGPL-3.0-only",
+  "icon": "assets/pausewave/icon.png",
+  "entrypoints": { "client": ["dev.ethyck.pausewave.WaveClient"] },
+  "mixins": ["pausewave.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loaderVersion}",
+    "minecraft": "=${minecraftVersion}",
+    "java": ">=${javaVersion}"
+  },
+  "contact": {
+    "sources": "https://github.com/hdlolhfff/PauseWave",
+    "issues": "https://github.com/hdlolhfff/PauseWave/issues"
+  }
+}

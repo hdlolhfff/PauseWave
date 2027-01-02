@@ -31,7 +31,7 @@ final class MinecraftAccess {
     }
 
     static float cellSize(Minecraft mc) {
-        return (float) (WaveConfig.PIXEL_SIZE.get() * mc.getWindow().getGuiScale());
+        return (float) (WaveConfig.pixelSize() * mc.getWindow().getGuiScale());
     }
 
     static void cameraUniforms(ByteBuffer data, Minecraft mc, float size, float time) {

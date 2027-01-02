@@ -29,7 +29,7 @@ public final class PauseWave {
         Screen screen = MinecraftAccess.screen(mc);
         Transition.ScreenType type = classify(mc, screen);
         boolean wave = CLOCK.update(type, System.nanoTime(), WaveConfig::timing);
-        boolean pixels = type == PAUSE && WaveConfig.PIXELATE.get();
+        boolean pixels = type == PAUSE && WaveConfig.pixelate();
         try {
             if (!wave) RENDERER.releaseWave();
             if (!pixels) RENDERER.releasePixels();
@@ -56,7 +56,7 @@ public final class PauseWave {
         }
     }
 
-    static void present() {
+    public static void present() {
         Minecraft mc = Minecraft.getInstance();
         if (!MinecraftAccess.inWorld(mc)) {
             release();
@@ -77,11 +77,11 @@ public final class PauseWave {
 
     public static boolean keepsPixels(Screen screen) {
         Minecraft mc = Minecraft.getInstance();
-        return !disabled && WaveConfig.PIXELATE.get() && classify(mc, screen) == PAUSE;
+        return !disabled && WaveConfig.pixelate() && classify(mc, screen) == PAUSE;
     }
 
     private static Transition.ScreenType classify(Minecraft mc, Screen screen) {
-        if (!MinecraftAccess.inWorld(mc) || !WaveConfig.ENABLED.get()) return OTHER;
+        if (!MinecraftAccess.inWorld(mc) || !WaveConfig.enabled()) return OTHER;
         if (screen == null) return GAME;
         return MinecraftAccess.isPauseMenu(screen) ? PAUSE : OTHER;
     }
@@ -92,7 +92,7 @@ public final class PauseWave {
         release();
     }
 
-    static void release() {
+    public static void release() {
         ready = false;
         renderedScreen = null;
         RENDERER.release();
