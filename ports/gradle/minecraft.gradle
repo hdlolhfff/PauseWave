@@ -1,0 +1,191 @@
+import org.gradle.api.attributes.java.TargetJvmVersion
+
+// Shared rendering and Minecraft API choices for the three loaders.
+List<Integer> parts = (minecraftVersion.tokenize('.').collect { it.toInteger() } + [0, 0]).take(3)
+ext.mcAtLeast = { int major, int minor, int patch = 0 ->
+    parts[0] > major || (parts[0] == major && (parts[1] > minor || (parts[1] == minor && parts[2] >= patch)))
+}
+boolean sixteen = !mcAtLeast(1, 17)
+boolean legacyForgeNames = forgeHooks && sixteen
+boolean legacyMatrix = !mcAtLeast(1, 19, 3)
+boolean gpu = mcAtLeast(1, 21, 6)
+boolean pearl = mcAtLeast(26, 3)
+boolean subpasses = mcAtLeast(26, 4)
+boolean newGui = mcAtLeast(26, 2)
+boolean clientExtraction = mcAtLeast(26, 1)
+ext.hasLevelMixin = !forgeHooks || mcAtLeast(1, 21, 3)
+ext.hasBlurMixin = mcAtLeast(1, 20, forgeHooks ? 6 : 5)
+ext.hasMixins = hasLevelMixin || hasBlurMixin
+// Keep the mixins at Java 21 bytecode for loaders shipping Mixin 0.8.7.
+int javaRelease = sixteen ? 8 : !mcAtLeast(1, 18) ? 16 : !mcAtLeast(1, 20, 5) ? 17 : 21
+ext.minecraftJava = clientExtraction ? 25 : javaRelease
+// A newer compiler can emit the bytecode required by each Minecraft profile.
+java.toolchain.languageVersion = JavaLanguageVersion.of(clientExtraction ? 25 : 21)
+if (clientExtraction) {
+    // The mod uses Java 21 bytecode but links against Minecraft's Java 25 APIs.
+    configurations.matching { it.name in ['compileClasspath', 'runtimeClasspath'] }.configureEach {
+        attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, minecraftJava)
+    }
+}
+tasks.withType(JavaCompile).matching { it.name in ['compileJava', 'compileTestJava', 'compileClockChecksJava'] }.configureEach {
+    options.release = javaRelease
+    options.encoding = 'UTF-8'
+}
+
+def imports = { List<String> classes -> classes.collect { "import ${it};" }.join('\n') }
+def tokens = [:].withDefault { '' }
+ext.minecraftTokens = tokens
+tokens.targetType = legacyForgeNames ? 'net.minecraft.client.shader.Framebuffer' : 'com.mojang.blaze3d.pipeline.RenderTarget'
+tokens.targetSimpleName = tokens.targetType.tokenize('.').last()
+tokens.screenType = legacyForgeNames ? 'net.minecraft.client.gui.screen.Screen' : 'net.minecraft.client.gui.screens.Screen'
+tokens.pauseScreenSimpleName = legacyForgeNames ? 'IngameMenuScreen' : 'PauseScreen'
+tokens.pauseScreenType = tokens.screenType.substring(0, tokens.screenType.lastIndexOf('.') + 1) + tokens.pauseScreenSimpleName
+tokens.cameraType = legacyForgeNames ? 'net.minecraft.client.renderer.ActiveRenderInfo' : 'net.minecraft.client.Camera'
+tokens.cameraSimpleName = tokens.cameraType.tokenize('.').last()
+if (mcAtLeast(1, 20, 3)) {
+    tokens.showsPauseMenu = '((PauseScreen) screen).showsPauseMenu()'
+} else {
+    // Before showsPauseMenu(), the game used a separate title for the focus-loss screen.
+    tokens.oldTitleImport = legacyForgeNames ? 'import net.minecraft.util.text.TranslationTextComponent;' : 'import net.minecraft.network.chat.' + (mcAtLeast(1, 19) ? 'Component;' : 'TranslatableComponent;')
+    tokens.oldTitle = 'private static final Object PAUSE_TITLE = ' + (legacyForgeNames ? 'new TranslationTextComponent("menu.game");' : mcAtLeast(1, 19) ? 'Component.translatable("menu.game");' : 'new TranslatableComponent("menu.game");')
+    tokens.showsPauseMenu = 'PAUSE_TITLE.equals(screen.getTitle())'
+}
+tokens.screen = newGui ? 'mc.gui.screen()' : 'mc.screen'
+tokens.overlay = newGui ? 'mc.gui.overlay()' : 'mc.getOverlay()'
+tokens.mainTarget = newGui ? 'mc.gameRenderer.mainRenderTarget()' : 'mc.getMainRenderTarget()'
+tokens.mainCamera = newGui ? 'mc.gameRenderer.mainCamera()' : 'mc.gameRenderer.getMainCamera()'
+tokens.renderDistance = mcAtLeast(1, 18) ? 'mc.options.getEffectiveRenderDistance()' : 'mc.options.renderDistance'
+tokens.vectorType = legacyForgeNames ? 'net.minecraft.util.math.vector.Vector3f' : legacyMatrix ? 'com.mojang.math.Vector3f' : 'org.joml.Vector3fc'
+boolean cameraVectorsRenamed = mcAtLeast(1, 21, 11)
+tokens.upVector = cameraVectorsRenamed ? 'upVector' : 'getUpVector'
+tokens.forwardVector = cameraVectorsRenamed ? 'forwardVector' : 'getLookVector'
+tokens.depthRow = 'UNIFORMS.putFloat(m22).putFloat(m32);'
+if (clientExtraction) {
+    String depthMode = newGui ? 'getDeviceInfo().isZZeroToOne()' : 'isZZeroToOne()'
+    tokens.depthRow = """// Store coefficients in the shader's [-1, 1] depth convention.
+                if (com.mojang.blaze3d.systems.RenderSystem.getDevice().${depthMode}) {
+                    m22 = 2f * m22 + 1f;
+                    m32 *= 2f;
+                }
+                UNIFORMS.putFloat(m22).putFloat(m32);"""
+}
+
+if (hasLevelMixin && mcAtLeast(1, 21, 2)) {
+    List<String> levelImports = ['com.mojang.blaze3d.resource.GraphicsResourceAllocator']
+    String args = 'GraphicsResourceAllocator allocator, '
+    if (!pearl) {
+        args += 'DeltaTracker tick, '
+        levelImports.add('net.minecraft.client.DeltaTracker')
+    }
+    args += 'boolean outline, '
+    tokens.levelMethod = 'renderLevel'
+    if (clientExtraction) {
+        levelImports.addAll(['net.minecraft.client.renderer.state.level.CameraRenderState', 'org.joml.Matrix4fc'])
+        args += 'CameraRenderState camera, '
+        if (!pearl) args += 'Matrix4fc view, '
+        if (newGui) tokens.levelMethod = 'render'
+        tokens.projectionLocal = 'Matrix4fc projection = camera.projectionMatrix;'
+    } else {
+        levelImports.addAll(['net.minecraft.client.Camera', 'org.joml.Matrix4f'])
+        args += 'Camera camera, '
+        if (!gpu) {
+            levelImports.add('net.minecraft.client.renderer.GameRenderer')
+            args += 'GameRenderer renderer, '
+            if (!mcAtLeast(1, 21, 4)) {
+                levelImports.add('net.minecraft.client.renderer.LightTexture')
+                args += 'LightTexture light, '
+            }
+        }
+        args += 'Matrix4f view, Matrix4f projection, '
+        if (mcAtLeast(1, 21, 9)) args += 'Matrix4f culling, '
+    }
+    if (gpu) {
+        levelImports.add(pearl ? 'com.mojang.renderpearl.api.buffers.GpuBufferSlice' : 'com.mojang.blaze3d.buffers.GpuBufferSlice')
+        args += 'GpuBufferSlice fog, '
+        if (!subpasses) {
+            levelImports.add('org.joml.Vector4f')
+            args += 'Vector4f fogColor, '
+        }
+        args += 'boolean sky, '
+        if (pearl && !subpasses) args += 'boolean outlines, '
+        if (clientExtraction && !newGui) {
+            levelImports.add('net.minecraft.client.renderer.chunk.ChunkSectionsToRender')
+            args += 'ChunkSectionsToRender sections, '
+        }
+    }
+    tokens.levelParameters = args.dropRight(2)
+    tokens.levelMixinImports = imports(levelImports)
+}
+
+if (hasLevelMixin && !mcAtLeast(1, 21, 2)) {
+    String matrix = legacyMatrix ? 'com.mojang.math.Matrix4f' : 'org.joml.Matrix4f'
+    List<String> classes = [matrix, 'net.minecraft.client.Camera',
+            'net.minecraft.client.renderer.GameRenderer', 'net.minecraft.client.renderer.LightTexture']
+    String args
+    if (mcAtLeast(1, 21)) {
+        classes.add('net.minecraft.client.DeltaTracker')
+        args = 'DeltaTracker tick, '
+    } else {
+        args = 'float tick, long endTime, '
+        if (!mcAtLeast(1, 20, 5)) {
+            classes.add('com.mojang.blaze3d.vertex.PoseStack')
+            args = 'PoseStack view, ' + args
+        }
+    }
+    args += 'boolean outline, Camera camera, GameRenderer renderer, LightTexture light, '
+    if (mcAtLeast(1, 20, 5)) args += 'Matrix4f view, '
+    tokens.levelMethod = 'renderLevel'
+    tokens.levelParameters = args + 'Matrix4f projection'
+    if (legacyMatrix) classes.addAll(['java.nio.FloatBuffer', 'org.lwjgl.BufferUtils'])
+    tokens.levelMixinImports = imports(classes)
+}
+if (hasLevelMixin && legacyMatrix) {
+    tokens.projectionField = '@Unique private static final FloatBuffer pausewave$projection = BufferUtils.createFloatBuffer(16);'
+    tokens.projectionCapture = '''projection.store(pausewave$projection);
+        PauseWave.render(pausewave$projection.get(0), pausewave$projection.get(5),
+                pausewave$projection.get(10), pausewave$projection.get(14));'''
+} else {
+    tokens.projectionCapture = 'PauseWave.render(projection.m00(), projection.m11(), projection.m22(), projection.m32());'
+}
+
+if (hasBlurMixin) {
+    tokens.blurMethod = clientExtraction ? 'extractBlurredBackground' : 'renderBlurredBackground'
+    if (gpu) {
+        String type = clientExtraction ? 'GuiGraphicsExtractor' : 'GuiGraphics'
+        tokens.blurMixinImports = "import net.minecraft.client.gui.${type};"
+        tokens.blurParameters = "${type} graphics, "
+    } else if (!mcAtLeast(1, 21, 2)) {
+        tokens.blurParameters = 'float partialTick, '
+    }
+}
+List<String> mixins = []
+if (hasLevelMixin) mixins.add('LevelMixin')
+if (hasBlurMixin) mixins.add('ScreenMixin')
+if (!forgeHooks) mixins.add('FrameMixin')
+tokens.remapMixins = portLoader == 'fabric' && !clientExtraction ? 'true' : 'false'
+tokens.clientMixins = mixins.collect { '"' + it + '"' }.join(', ')
+tokens.javaRelease = javaRelease.toString()
+
+boolean gpuGlTarget = minecraftVersion == '1.21.5'
+tokens.legacyTargetImport = gpuGlTarget ? 'import com.mojang.blaze3d.opengl.GlTexture;' : ''
+tokens.depthId = !mcAtLeast(1, 16, 2) ? 'target.depthBufferId' : gpuGlTarget ? 'textureId(target.getDepthTexture())' : 'target.getDepthTextureId()'
+tokens.colorId = !mcAtLeast(1, 16, 2) ? 'target.colorTextureId' : gpuGlTarget ? 'textureId(target.getColorTexture())' : 'target.getColorTextureId()'
+tokens.framebufferId = gpuGlTarget ? 'framebuffer(target)' : 'target.frameBufferId'
+if (gpuGlTarget) {
+    String gpuTexture = 'com.mojang.blaze3d.textures.GpuTexture'
+    tokens.legacyTargetFields = 'private int mainFramebuffer;'
+    tokens.legacyTargetRelease = 'if (mainFramebuffer != 0) glDeleteFramebuffers(mainFramebuffer);\n        mainFramebuffer = 0;'
+    tokens.legacyTargetMethods = """private static int textureId(${gpuTexture} texture) {
+        return texture instanceof GlTexture gl ? gl.glId() : 0;
+    }
+
+    private int framebuffer(RenderTarget target) {
+        if (mainFramebuffer == 0) mainFramebuffer = glGenFramebuffers();
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, mainFramebuffer);
+        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ${tokens.colorId}, 0);
+        return mainFramebuffer;
+    }"""
+}
+
+apply from: new File(portsRoot, 'gradle/gpu.gradle')
+if (gpu) configureGpu(tokens, mcAtLeast)

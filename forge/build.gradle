@@ -1,0 +1,28 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+ext.forgeRoot = projectDir
+ext.defaultTarget = '26.4.1'
+apply from: 'gradle/targets.gradle'
+if (!mcAtLeast(1, 21, 11)) {
+    throw new GradleException('Build versions up to Minecraft 1.21.10 from forge/legacy.')
+}
+
+minecraft {
+    if (!mcAtLeast(26, 0)) mappings channel: 'official', version: minecraftVersion
+    runs {
+        register('client') {
+            workingDir = layout.projectDirectory.dir("run/${minecraftVersion}")
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+dependencies { implementation minecraft.dependency("net.minecraftforge:forge:${minecraftVersion}-${forgeVersion}") }

@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="${fmlRange}"
+license="LGPL-3.0-only"
+issueTrackerURL="https://github.com/hdlolhfff/PauseWave/issues"
+
+[[mods]]
+modId="pausewave"
+version="${modVersion}"
+displayName="Pause Wave"
+logoFile="assets/pausewave/icon.png"
+description="A scene-colored wave sweeps across the world when you pause and resume."
+
+[[dependencies.pausewave]]
+modId="neoforge"
+${required}
+versionRange="[${loaderVersion},)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.pausewave]]
+modId="minecraft"
+${required}
+versionRange="[${minecraftVersion}]"
+ordering="NONE"
+side="CLIENT"
+
+[[mixins]]
+config="pausewave.mixins.json"

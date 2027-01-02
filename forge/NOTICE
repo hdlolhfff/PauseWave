@@ -1,0 +1,5 @@
+Pause Wave for Minecraft Forge
+The pause_wave fragment shader and wave motion are adapted from
+Uranium Forge 1.20.1 0.1.2+test5 (LGPL-3.0-only). Changes include
+scene-colored lighting, menu crossfade, and Forge client rendering integration.
+PauseWave is an independent add-on and does not include Minecraft or Forge.

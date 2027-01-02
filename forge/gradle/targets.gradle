@@ -1,0 +1,92 @@
+ext.portsRoot = new File(forgeRoot, '../ports').canonicalFile
+ext.forgeHooks = true
+ext.portLoader = providers.gradleProperty('loader').getOrElse('forge')
+
+Properties versions = new Properties()
+new File(forgeRoot, 'versions.properties').withInputStream { versions.load(it) }
+ext.minecraftVersion = providers.gradleProperty('minecraftVersion').getOrElse(defaultTarget)
+String target = versions.getProperty(minecraftVersion)
+if (target == null) throw new GradleException("No PauseWave Forge target for Minecraft ${minecraftVersion}")
+def (forgeBuild, resourcePack) = target.split(',')
+if (portLoader == 'neoforge' && minecraftVersion != '1.20.1') {
+    throw new GradleException('Build NeoForge 1.20.2 and later from the ports directory.')
+}
+if (!(portLoader in ['forge', 'neoforge'])) throw new GradleException("Unknown loader ${portLoader}")
+
+if (portLoader == 'neoforge') {
+    Properties ports = new Properties()
+    new File(portsRoot, 'versions.properties').withInputStream { ports.load(it) }
+    forgeBuild = ports.getProperty('1.20.1').split(',')[0]
+}
+ext.forgeVersion = forgeBuild
+ext.packVersion = resourcePack
+ext.platformTemplates = new File(forgeRoot, 'src/templates')
+ext.platformJava = new File(forgeRoot, 'src/main/java')
+ext.buildOutput = portLoader == 'forge' ? new File(forgeRoot, "build/${minecraftVersion}") : new File(portsRoot, "build/neoforge/${minecraftVersion}")
+ext.platformResources = new File(forgeRoot, 'src/main/resources')
+ext.noticeFile = new File(forgeRoot, 'NOTICE')
+
+apply from: new File(portsRoot, 'gradle/minecraft.gradle')
+
+def tokens = minecraftTokens
+tokens.configSpecImport = 'net.minecraftforge.common.ForgeConfigSpec'
+tokens.configSpec = 'ForgeConfigSpec'
+def imports = { List<String> classes -> classes.collect { "import ${it};" }.join('\n') }
+boolean sixteen = !mcAtLeast(1, 17)
+boolean legacyMatrix = !mcAtLeast(1, 19, 3)
+boolean directEventBus = mcAtLeast(1, 21, 6)
+boolean constructorContext = mcAtLeast(1, 21, 1)
+tokens.contextImport = constructorContext ? 'import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;' : 'import net.minecraftforge.fml.ModLoadingContext;'
+tokens.contextParameter = constructorContext ? 'FMLJavaModLoadingContext context' : ''
+tokens.configContext = constructorContext ? 'context' : 'ModLoadingContext.get()'
+if (sixteen) {
+    tokens.networkImports = imports(['org.apache.commons.lang3.tuple.Pair', 'net.minecraftforge.fml.ExtensionPoint', 'net.minecraftforge.fml.network.FMLNetworkConstants'])
+    tokens.displayTest = 'ModLoadingContext.get().registerExtensionPoint(ExtensionPoint.DISPLAYTEST,\n                () -> Pair.of(() -> FMLNetworkConstants.IGNORESERVERONLY, (remoteVersion, remoteIsServer) -> true));'
+}
+
+String bus = 'MinecraftForge.EVENT_BUS'
+String renderTick = 'TickEvent.RenderTickEvent'
+tokens.presentHookImports = 'import net.minecraftforge.event.TickEvent;'
+if (!directEventBus) tokens.presentHookImports += '\nimport net.minecraftforge.common.MinecraftForge;'
+if (mcAtLeast(1, 21)) {
+    String subscribe = directEventBus ? "${renderTick}.Post.BUS.addListener" : "${bus}.addListener"
+    tokens.presentHookRegistration = "${subscribe}((${renderTick}.Post event) -> PauseWave.present());"
+} else {
+    tokens.presentHookRegistration = "${bus}.addListener(ClientHooks::afterFrame);"
+    tokens.frameHook = """private static void afterFrame(${renderTick} event) {
+        if (event.phase == TickEvent.Phase.END) PauseWave.present();
+    }"""
+}
+if (mcAtLeast(1, 19, 3)) {
+    tokens.shutdownHookImport = 'import net.minecraftforge.event.GameShuttingDownEvent;'
+    String subscribe = directEventBus ? 'GameShuttingDownEvent.BUS.addListener' : "${bus}.addListener"
+    tokens.shutdownHookRegistration = "${subscribe}((GameShuttingDownEvent event) -> PauseWave.release());"
+}
+if (!hasLevelMixin) {
+    String matrix = sixteen ? 'net.minecraft.util.math.vector.Matrix4f' : legacyMatrix ? 'com.mojang.math.Matrix4f' : 'org.joml.Matrix4f'
+    boolean staged = mcAtLeast(1, 20)
+    String event = staged ? 'RenderLevelStageEvent' : mcAtLeast(1, 18) ? 'RenderLevelLastEvent' : 'RenderWorldLastEvent'
+    List<String> hookImports = ["net.minecraftforge.client.event.${event}", matrix]
+    String body = 'PauseWave.render(projection.m00(), projection.m11(), projection.m22(), projection.m32());'
+    String beforeCapture = ''
+    if (legacyMatrix) {
+        hookImports.addAll(['java.nio.FloatBuffer', 'org.lwjgl.BufferUtils'])
+        beforeCapture = 'private static final FloatBuffer PROJECTION = BufferUtils.createFloatBuffer(16);\n\n    '
+        body = 'projection.store(PROJECTION);\n        PauseWave.render(PROJECTION.get(0), PROJECTION.get(5), PROJECTION.get(10), PROJECTION.get(14));'
+    }
+    String guard = staged ? "if (event.getStage() != ${event}.Stage.AFTER_LEVEL) return;\n        " : ''
+    tokens.earlyHookImports = imports(hookImports)
+    tokens.captureHookRegistration = "${bus}.addListener(ClientHooks::captureWorld);"
+    tokens.worldHook = """${beforeCapture}private static void captureWorld(${event} event) {
+        ${guard}Matrix4f projection = event.getProjectionMatrix();
+        ${body}
+    }"""
+}
+
+ext.platformMetadata = [forgeVersion: forgeVersion, forgeMajor: forgeVersion.tokenize('.')[0].toInteger(),
+        forgeNextMajor: forgeVersion.tokenize('.')[0].toInteger() + 1]
+apply from: new File(portsRoot, 'gradle/sources.gradle')
+
+if (hasMixins) tasks.named('jar', Jar) {
+    manifest.attributes('MixinConfigs': 'pausewave.mixins.json')
+}

@@ -1,0 +1,81 @@
+// Rendering API adaptations for Minecraft versions using GPU pipelines.
+ext.configureGpu = { Map<String, String> tokens, Closure<Boolean> atLeast ->
+    boolean separateSamplers = atLeast(1, 21, 11)
+    boolean reverseDepth = atLeast(26, 2)
+    boolean pearl = atLeast(26, 3)
+    boolean subpasses = atLeast(26, 4)
+    String blaze = 'com.mojang.blaze3d'
+    String renderPearl = 'com.mojang.renderpearl.api'
+    String gpu = pearl ? renderPearl : blaze
+    String pipeline = pearl && !subpasses ? renderPearl : blaze
+    List<String> classes = ["${pipeline}.pipeline.RenderPipeline", "${gpu}.buffers.GpuBuffer", "${gpu}.textures.FilterMode"]
+    String resourceId = separateSamplers ? 'Identifier' : 'ResourceLocation'
+    classes.add("net.minecraft.resources.${resourceId}")
+    tokens.resourceId = resourceId
+    tokens.vertexShader = "${resourceId}.fromNamespaceAndPath(\"pausewave\", \"core/pause_wave\")"
+    tokens.pipeline = 'WAVE'
+    tokens.blitDepth = reverseDepth && !subpasses ? ', null' : ''
+    tokens.drawTriangle = reverseDepth ? '3, 1, 0, 0' : '0, 3'
+    tokens.targetFormat = 'false'
+    String view = 'layer.getColorTextureView()'
+    if (reverseDepth) {
+        classes.addAll(['java.util.Optional', 'org.joml.Vector4f', "${gpu}.GpuFormat"])
+        tokens.black = 'new Vector4f(0, 0, 0, 1)'
+        tokens.targetFormat = pearl ? 'GpuFormat.RGBA8_UNORM, null' : 'false, GpuFormat.RGBA8_UNORM'
+        tokens.passTarget = "${view}, Optional.empty()"
+    } else {
+        classes.add('java.util.OptionalInt')
+        tokens.black = '0xff000000'
+        tokens.passTarget = "${view}, OptionalInt.empty()"
+    }
+    if (pearl) {
+        classes.addAll(["${gpu}.pipeline.BindGroupLayout", "${gpu}.pipeline.ColorTargetState",
+                "${gpu}.pipeline.UniformType", "${gpu}.pipeline.PrimitiveTopology"])
+        String vertex = subpasses ? 'core/screentriangle' : 'core/screenquad'
+        tokens.vertexShader = "Identifier.withDefaultNamespace(\"${vertex}\")"
+        tokens.pipelineOptions = '''.withBindGroupLayout(BindGroupLayout.builder()
+                    .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+                    .withUniform("Sampler1", UniformType.COMBINED_IMAGE_SAMPLER)
+                    .withUniform("Wave", UniformType.UNIFORM_BUFFER).build())
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)'''
+        tokens.pipeline = subpasses ? 'RenderSystem.getCompiledPipeline(WAVE, pass.activeSubpass())' : 'RenderSystem.getCompiledPipeline(WAVE)'
+        tokens.precompile = ''
+        if (subpasses) {
+            classes.add('net.minecraft.client.renderer.RenderPassLayouts')
+            tokens.passTarget = "RenderPassLayouts.COLOR_ONLY, ${view}, Optional.empty()"
+        }
+    } else {
+        classes.add("${blaze}.shaders.UniformType")
+        if (reverseDepth) {
+            classes.addAll(["${blaze}.pipeline.BindGroupLayout", "${blaze}.PrimitiveTopology"])
+            tokens.pipelineOptions = '''.withBindGroupLayout(BindGroupLayout.builder()
+                    .withSampler("Sampler0").withSampler("Sampler1")
+                    .withUniform("Wave", UniformType.UNIFORM_BUFFER).build())
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)'''
+        } else {
+            classes.addAll(["${blaze}.vertex.DefaultVertexFormat", "${blaze}.vertex.VertexFormat"])
+            tokens.pipelineOptions = '''.withSampler("Sampler0").withSampler("Sampler1")
+            .withUniform("Wave", UniformType.UNIFORM_BUFFER)
+            .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)'''
+            if (!atLeast(26, 1)) {
+                classes.add("${blaze}.platform.DepthTestFunction")
+                tokens.pipelineOptions += '\n            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false)'
+            }
+        }
+        tokens.precompile = 'if (!device.precompilePipeline(WAVE).isValid()) throw new IllegalStateException("Pause Wave shader unavailable");'
+    }
+    if (separateSamplers) {
+        tokens.samplerSetup = 'var nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);'
+        String bind = pearl ? 'setUniform' : 'bindTexture'
+        tokens.bindColor = "pass.${bind}(\"Sampler0\", target.getColorTextureView(), nearest);"
+        tokens.bindDepth = "pass.${bind}(\"Sampler1\", target.getDepthTextureView(), nearest);"
+    } else {
+        tokens.samplerSetup = ''
+        // These Minecraft render targets set their color and depth textures to nearest filtering.
+        classes.remove("${gpu}.textures.FilterMode".toString())
+        tokens.bindColor = 'pass.bindSampler("Sampler0", target.getColorTextureView());'
+        tokens.bindDepth = 'pass.bindSampler("Sampler1", target.getDepthTextureView());'
+    }
+    tokens.gpuImports = classes.collect { "import ${it};" }.join('\n')
+}

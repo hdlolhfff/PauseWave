@@ -1,0 +1,34 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.42'
+}
+
+ext.forgeRoot = projectDir.parentFile
+ext.defaultTarget = '1.20.1'
+apply from: '../gradle/targets.gradle'
+if (mcAtLeast(1, 21, 11)) {
+    throw new GradleException('Build Minecraft 1.21.11 and later from the forge directory.')
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraftVersion
+    reobf = !mcAtLeast(1, 20, 6)
+    runs {
+        client {
+            workingDirectory layout.projectDirectory.dir("../run/${minecraftVersion}").asFile
+            mods { pausewave { source sourceSets.main } }
+            if (hasMixins) arg '-mixin.config=pausewave.mixins.json'
+        }
+    }
+}
+
+repositories {
+    if (portLoader == 'neoforge') maven { url = 'https://maven.neoforged.net/releases/' }
+    mavenCentral()
+}
+String forgeGroup = portLoader == 'neoforge' ? 'net.neoforged' : 'net.minecraftforge'
+dependencies { minecraft "${forgeGroup}:forge:${minecraftVersion}-${forgeVersion}" }
+if (!mcAtLeast(1, 20, 6)) tasks.named('jar') { finalizedBy 'reobfJar' }
+tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(minecraftJava) }
+}

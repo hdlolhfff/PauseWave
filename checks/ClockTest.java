@@ -9,7 +9,8 @@ public class ClockTest {
         return a;
     }
     public static void main(String[] args) {
-        assert Transition.Timing.DEFAULT.equals(new Transition.Timing(300, 160, 350, 580));
+        Transition.Timing defaults = Transition.Timing.DEFAULT;
+        assert defaults.pause() == 300 && defaults.delay() == 160 && defaults.fade() == 350 && defaults.resume() == 580;
         assert WaveClient.DEFAULT_PIXEL_SIZE == 3 && WaveClient.DEFAULT_PIXELATE;
         assert !step(GAME);
         assert step(PAUSE) && clock.inward;
@@ -56,7 +57,7 @@ public class ClockTest {
                 for (int fade : new int[]{0,350,1000})
                     for (int resume : new int[]{100,350,580,1500}) {
                         Transition test = new Transition();
-                        var timing = new Transition.Timing(pause, delay, fade, resume);
+                        Transition.Timing timing = new Transition.Timing(pause, delay, fade, resume);
                         long ms = 1_000_000L;
                         int menu = pause + delay + fade;
                         test.update(GAME, 0);

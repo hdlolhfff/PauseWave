@@ -1,0 +1,23 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.gradle.userdev' version '7.0.177'
+}
+
+ext.portsRoot = projectDir.parentFile
+ext.legacyNeoGradle = true
+apply from: '../gradle/platforms.gradle'
+
+repositories {
+    maven { url = 'https://maven.neoforged.net/releases/' }
+    mavenCentral()
+}
+dependencies { implementation "net.neoforged:neoforge:${loaderVersion}" }
+
+runs {
+    client {
+        modSource sourceSets.main
+    }
+}
+tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(minecraftJava) }
+}
